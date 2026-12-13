@@ -170,7 +170,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .modell-knopf svg { width: 16px; height: 16px; color: var(--text-3); transition: transform .25s var(--ease); }
 .modell-wahl.offen .modell-knopf svg { transform: rotate(180deg); }
 .modell-menue {
-  position: absolute; top: calc(100% + 6px); left: 0; min-width: 300px;
+  position: absolute; top: calc(100% + 6px); left: 0; width: min(360px, calc(100vw - 24px));
   background: var(--flaeche); border: 1px solid var(--rand-2); border-radius: 14px;
   box-shadow: var(--schatten); padding: 6px;
   opacity: 0; transform: translateY(-6px) scale(.98); pointer-events: none;
@@ -400,4 +400,75 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   .eingabe-bereich { padding: 0 12px 10px; }
   .start { padding-top: 9vh; }
   .neu-knopf kbd { display: none; }
+}
+
+/* ---------------- Lokale KI: Laden, Anhänge, Modelle ---------------- */
+.geraet-hinweis {
+  margin-top: 22px; padding: 12px 16px; border-radius: 12px; font-size: 13.5px; max-width: 520px;
+  color: #ffb86b; background: rgba(255, 170, 60, .08); border: 1px solid rgba(255, 170, 60, .22);
+}
+
+.laden { margin-bottom: 16px; }
+.laden-text { font-size: 12.5px; color: var(--text-3); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.laden-balken { height: 4px; border-radius: 4px; background: var(--flaeche-2); overflow: hidden; }
+.laden-balken div { height: 100%; width: 0; background: var(--verlauf); border-radius: 4px; transition: width .3s var(--ease); box-shadow: 0 0 12px var(--akzent-2); }
+
+.modell-option { cursor: pointer; }
+.modell-info { flex: 1; min-width: 0; }
+.modell-status { margin-top: 2px; color: var(--text-3); font-size: 11.5px !important; }
+.modell-loeschen { padding: 6px; border-radius: 8px; color: var(--text-3); }
+.modell-loeschen:hover { color: #ff8a8a; background: var(--rand); }
+.modell-loeschen svg { width: 15px; height: 15px; }
+.modell-hinweis { font-size: 11.5px; color: var(--text-3); padding: 8px 12px 6px; border-top: 1px solid var(--rand); margin-top: 4px; }
+
+.eingabe-leiste { gap: 6px; }
+.anhang-knopf { width: 32px; height: 32px; margin-left: -6px; }
+.eingabe-hinweis { cursor: pointer; transition: color .15s, border-color .15s; }
+.eingabe-hinweis:hover { color: var(--text-2); border-color: var(--rand-2); }
+.eingabe-hinweis.aus svg { color: var(--text-3); }
+
+.anhaenge { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px -4px 10px -8px; }
+.anhang-chip {
+  display: flex; align-items: center; gap: 9px; padding: 6px 8px 6px 6px; border-radius: 12px;
+  background: var(--flaeche-2); border: 1px solid var(--rand); max-width: 240px; animation: hoch .3s var(--ease) both;
+}
+.anhang-chip img, .anhang-chip > svg { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.anhang-chip > svg { padding: 6px; background: var(--bg-2); color: var(--akzent-1); }
+.anhang-chip.liest > svg, .anhang-chip.liest img { animation: puls 1.2s ease-in-out infinite; }
+.anhang-chip.fehler { border-color: rgba(255, 80, 80, .35); }
+.anhang-name { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.anhang-name strong { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.anhang-name small { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.anhang-weg { padding: 3px; border-radius: 6px; color: var(--text-3); }
+.anhang-weg:hover { color: var(--text); background: var(--rand); }
+.anhang-weg svg { width: 14px; height: 14px; }
+
+.nachricht.nutzer { flex-direction: column; align-items: flex-end; gap: 8px; }
+.anhaenge-zeile { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 85%; }
+.anhang {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 6px; border-radius: 10px;
+  border: 1px solid var(--rand); background: var(--flaeche); font-size: 12.5px; color: var(--text-2); max-width: 220px;
+}
+.anhang span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.anhang svg { width: 22px; height: 22px; color: var(--akzent-1); }
+.bild-anhang { padding: 4px; flex-direction: column; align-items: stretch; }
+.bild-anhang img { width: 120px; height: 90px; object-fit: cover; border-radius: 7px; display: block; }
+.bild-anhang span { font-size: 11px; padding: 0 3px; max-width: 120px; }
+
+.quelle-oben > svg { width: 14px; height: 14px; color: var(--akzent-1); }
+div.quelle:hover { transform: none; }
+.quellen-raster.klein { margin-top: 10px; }
+.zitat { cursor: pointer; }
+
+.ablage-hinweis {
+  position: fixed; inset: 12px; border-radius: 22px; border: 2px dashed var(--akzent-1);
+  background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(6px);
+  display: grid; place-items: center; font-size: 18px; font-weight: 600; z-index: 200;
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+body.ziehen .ablage-hinweis { opacity: 1; }
+
+@media (max-width: 820px) {
+  .eingabe-hinweis span { display: none; }
+  .eingabe-hinweis { padding: 6px; }
 }

@@ -1,244 +1,214 @@
 <p align="center">
-  <img src="static/icon.svg" width="96" alt="Bearing">
+  <img src="icon.svg" width="96" alt="Bearing">
 </p>
 
 <h1 align="center">Bearing</h1>
-<p align="center">Ein Recherche-Assistent, der das Web durchsucht, die Seiten liest und jede Antwort mit Quellen belegt.</p>
+<p align="center">Eine Recherche-KI, die <b>komplett auf deinem Gerät</b> läuft: ohne Server, ohne KI-Dienst, ohne API-Schlüssel.</p>
 
 ---
 
 ## Was Bearing kann
 
-- **Durchsucht das Web**, statt aus dem Gedächtnis zu raten: bis zu 15 Suchanfragen pro Frage (mit unterschiedlichen Formulierungen) und bis zu 10 Seiten, die vollständig gelesen werden.
-- **Gibt immer Quellen an**: kleine Nummern direkt im Text ① ② und darunter Karten mit allen Quellen. Weitere durchsuchte Seiten lassen sich aufklappen.
-- **Zeigt die Recherche live**: welche Suchanfragen laufen und welche Seiten gerade gelesen werden.
-- **Blendet jeden Buchstaben ein**: Transparenz geht schnell von 0 auf 1.
-- **Unterhaltungen**: neue Unterhaltung, durchsuchen, umbenennen (Doppelklick), anpinnen, löschen, alles löschen.
-- **Antworten**: kopieren (mit Quellen), neu generieren. Doppelklick auf deine eigene Frage = bearbeiten.
-- **Modellwahl** oben links: Bearing Pro, Bearing, Bearing Flash und ein Demo-Modus ohne API-Schlüssel.
-- **Export** einer Unterhaltung als Markdown-Datei.
-- **Helles und dunkles Design**, funktioniert auch auf dem Handy.
-- **Tastenkürzel**: `Enter` sendet, `Shift + Enter` macht eine neue Zeile, `Strg/⌘ + K` öffnet eine neue Unterhaltung, `Esc` stoppt.
+- **Eigene KI auf dem Gerät:** Ein offenes KI-Modell (Qwen 3.5 bzw. Phi 3.5) wird einmal heruntergeladen und läuft dann direkt im Browser, auf der Grafikeinheit deines iPads. Es gibt keine Verbindung zu ChatGPT, Claude oder einem anderen KI-Dienst.
+- **Sucht selbst nach Quellen:** Die KI überlegt sich Suchbegriffe, durchsucht Wikipedia (Deutsch und Englisch), liest die Artikel und wählt die passendsten Textstellen aus.
+- **Gibt immer Quellen an:** kleine Nummern im Text ① ② und darunter Karten mit den Quellen. Weitere gelesene Quellen lassen sich aufklappen.
+- **Bilder und PDFs hochladen:** über die Büroklammer, per Einfügen oder per Drag & Drop.
+  - PDFs werden auf dem Gerät gelesen. Gescannte PDFs laufen durch eine Texterkennung.
+  - Text in Bildern wird erkannt (OCR).
+  - Das Modell **Bearing Vision** kann Bilder zusätzlich direkt *ansehen*.
+- **Jeder Buchstabe blendet ein:** Transparenz geht schnell von 0 auf 1.
+- **Unterhaltungen:** neue Unterhaltung, durchsuchen, umbenennen (Doppelklick), anpinnen, löschen, als Markdown exportieren.
+- **Antworten:** kopieren (mit Quellen), neu generieren. Doppelklick auf deine Frage = bearbeiten.
+- **Hell/Dunkel**, als App auf dem Home-Bildschirm nutzbar.
 
 ---
 
-## Starten (in 3 Schritten)
+## Auf dem iPad benutzen (ohne Python, ohne Installation)
 
-Du brauchst **Python 3.10 oder neuer** ([python.org](https://www.python.org/downloads/)).
+Bearing ist eine normale Website. Sie wird kostenlos über **GitHub Pages** veröffentlicht.
 
-**1. Herunterladen**
+### 1. GitHub Pages einschalten (einmalig, geht im iPad-Safari)
 
-```bash
-git clone https://github.com/Loris6/Bearing.git
-cd Bearing
-```
+1. Öffne **github.com/Loris6/Bearing** → **Settings** → links **Pages**
+2. Unter *Build and deployment* → *Source*: **Deploy from a branch**
+3. *Branch*: **main**, Ordner: **/ (root)** → **Save**
+4. Nach 1–2 Minuten ist Bearing hier erreichbar:
+   **https://loris6.github.io/Bearing/**
 
-**2. API-Schlüssel einrichten** (damit Bearing echt suchen kann)
+### 2. Als App auf den Home-Bildschirm
 
-Am einfachsten meldest du dich mit der Anthropic-CLI im Browser an. Dafür brauchst du keinen Schlüssel:
+In Safari auf **Teilen** tippen, dann **Zum Home-Bildschirm**. Bearing startet danach wie eine eigene App, mit Icon.
 
-```bash
-ant auth login
-```
+### 3. Erste Frage stellen
 
-Oder du legst unter [platform.claude.com](https://platform.claude.com) einen API-Schlüssel an und setzt ihn als Umgebungsvariable:
+Beim ersten Mal lädt Bearing das KI-Modell herunter und zeigt dabei einen Fortschrittsbalken. Danach ist es auf dem iPad gespeichert und startet in Sekunden.
 
-```bash
-# Mac / Linux
-export ANTHROPIC_API_KEY="dein-schlüssel"
+### Voraussetzungen
 
-# Windows (PowerShell)
-$env:ANTHROPIC_API_KEY="dein-schlüssel"
-```
+| | |
+|---|---|
+| **iPadOS / Safari** | **26 oder neuer** (dort gibt es „WebGPU“, das braucht die KI) |
+| **Bearing Mini** | jedes neuere iPad · ~1,6 GB Speicher |
+| **Bearing** (Standard) | iPad Air / Pro / mini ab ca. 2021 · ~2,2 GB |
+| **Bearing Pro** und **Vision** | iPad mit M-Chip · ~4 GB |
 
-> Ohne Schlüssel funktioniert nur das **Demo**-Modell. Damit kannst du dir das Design und die Animation ansehen.
+Wenn Safari die Seite neu lädt oder „Zu wenig Speicher“ meldet: oben ein kleineres Modell wählen. Heruntergeladene Modelle kannst du im Modell-Menü über den Papierkorb wieder löschen.
 
-**3. Starten**
+---
 
-- **Mac / Linux:** `./start.sh`
-- **Windows:** Doppelklick auf `start.bat`
+## Ehrlich gesagt: Was eine KI auf dem Gerät kann und was nicht
 
-Danach im Browser öffnen: **http://localhost:5000**
-
-<details>
-<summary>Ohne Startskript (manuell)</summary>
-
-```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python app.py
-```
-</details>
+- **Kleiner als ChatGPT & Co.:** Modelle, die auf ein iPad passen, haben 1–4 Milliarden Parameter. Große Cloud-KIs haben ein Vielfaches davon. Bearing ist deshalb gut für Erklärungen, Zusammenfassungen und Fragen zu deinen PDFs. Bei komplizierten Fragen macht es aber eher Fehler. Darum zeigt es immer die Quellen.
+- **Keine Google-Suche:** Google lässt sich ohne Google-Schlüssel nicht aus einer Website abfragen. Bearing sucht deshalb in **Wikipedia**, kostenlos und ohne Schlüssel. Weitere freie Quellen kannst du selbst hinzufügen (siehe unten).
+- **Internet wird nur gebraucht für:** den einmaligen Download des Modells, die Wikipedia-Suche und beim ersten Bild-Upload die Daten der Texterkennung. Deine Fragen, PDFs und Bilder verlassen das Gerät nie. Nur die kurzen Suchbegriffe gehen an Wikipedia.
 
 ---
 
 ## Wie Bearing funktioniert
 
-Bearing ist in **Python** geschrieben, eine der einfachsten Programmiersprachen. Die Webseite besteht aus normalem HTML, CSS und JavaScript.
+Die Website ist in **JavaScript** geschrieben, der Sprache, die jeder Browser versteht. Ein Server oder eine Installation ist nicht nötig.
 
 ```
-bearing/
-├── app.py              ← der Server (startet alles)
-├── config.py           ← ALLE Einstellungen: Modelle, Suchtiefe, Verhalten
-├── anbieter/
-│   ├── __init__.py     ← Liste aller KI-Anbieter
-│   ├── claude.py       ← Verbindung zu Claude inkl. Websuche & Quellen
-│   └── demo.py         ← Demo-Modus und Vorlage für eigene Anbieter
-└── static/
-    ├── index.html      ← Aufbau der Seite
-    ├── style.css       ← Aussehen (Farben, Abstände, Animationen)
-    ├── app.js          ← alles, was im Browser passiert
-    └── icon.svg        ← das Logo
+Bearing/
+├── index.html         ← Aufbau der Seite
+├── style.css          ← Aussehen (Farben, Abstände, Animationen)
+├── app.js             ← alles, was auf dem Bildschirm passiert
+├── einstellungen.js   ← ALLE Einstellungen: Modelle, Verhalten, Suche
+├── ki.js              ← das „Gehirn“: Modell laden, suchen, antworten
+├── ki-worker.js       ← lässt die KI im Hintergrund rechnen
+├── suche.js           ← Wikipedia-Suche
+├── dateien.js         ← PDFs & Bilder lesen
+├── icon.svg           ← das Logo
+└── lib/               ← fertige Bausteine (nicht anfassen):
+    ├── web-llm.js        KI im Browser ausführen (WebLLM)
+    ├── pdf.min.mjs       PDFs lesen (pdf.js)
+    └── tesseract…        Texterkennung in Bildern
 ```
 
 ### Was bei einer Frage passiert
 
 ```
- Du tippst eine Frage
+ Du fragst: „Wie funktioniert eine Wärmepumpe?“  (+ evtl. ein PDF)
         │
         ▼
- static/app.js ──── schickt den Verlauf an ───▶  app.py  (/api/chat)
-                                                     │
-                                                     ▼
-                                          anbieter/claude.py
-                                                     │
-                                  Claude bekommt 2 Werkzeuge:
-                                  • web_search → sucht im Internet
-                                  • web_fetch  → liest ganze Webseiten
-                                                     │
-                       Claude sucht mehrmals, liest Seiten, vergleicht
-                       und schreibt die Antwort mit Quellenangaben
-                                                     │
- static/app.js ◀── Stück für Stück zurück (Streaming) ┘
+ 1. Modell laden ─────────── beim 1. Mal Download, danach aus dem Speicher
         │
         ▼
- Jeder neue Buchstabe wird mit einer kurzen Einblend-Animation angezeigt,
- Quellen erscheinen als Nummern im Text und als Karten darunter.
+ 2. Die KI überlegt Suchbegriffe ─── z.B. „Wärmepumpe Funktionsweise“
+        │
+        ▼
+ 3. Wikipedia durchsuchen ─── die besten Artikel werden komplett gelesen
+        │
+        ▼
+ 4. Passende Textstellen auswählen ─── aus Wikipedia UND deinen Dateien,
+        │                              nummeriert als [1], [2], [3] …
+        ▼
+ 5. Die KI schreibt die Antwort und zitiert mit [1], [2] …
+        │
+        ▼
+ Jeder neue Buchstabe blendet in 0,22 s von 0 auf 1 ein.
+ Die Nummern werden zu klickbaren Quellen.
 ```
 
-**Streaming:** Der Server schickt die Antwort nicht erst am Ende, sondern in vielen kleinen Paketen. Jedes Paket ist ein kleines JSON-Objekt mit einem `typ`:
+**Unterhaltungen** werden im Browser gespeichert (`localStorage`), das KI-Modell im Browser-Speicher (Cache). Beides bleibt auf dem Gerät.
 
-| typ        | Bedeutung                                       |
-|------------|-------------------------------------------------|
-| `status`   | kurzer Hinweis, z.B. „Denkt nach …“             |
-| `schritt`  | eine Suchanfrage oder eine Seite, die gelesen wird |
-| `gefunden` | ein Suchtreffer                                  |
-| `text`     | ein Stück der Antwort                            |
-| `zitate`   | die Quellen für den letzten Textabschnitt        |
-| `fehler`   | etwas ist schiefgegangen                         |
-| `fertig`   | die Antwort ist komplett                         |
-
-**Unterhaltungen** werden im Browser gespeichert (`localStorage`). Es gibt keine Datenbank, und nach einem Neustart des Servers ist alles noch da.
-
-**Die Buchstaben-Animation** (in `static/app.js`, Abschnitt 6): Für jeden Buchstaben merkt sich Bearing, wann er erschienen ist. Neue Buchstaben bekommen ein `<span class="b">`, und die CSS-Animation `einblenden` in `style.css` blendet sie in 0,22 Sekunden von Transparenz 0 auf 1 ein. Fertig eingeblendete Buchstaben werden wieder zu normalem Text, damit die Seite schnell bleibt.
-
-> **Hinweis zur Suche:** Bearing nutzt die Websuche von Anthropic. Sie durchsucht das öffentliche Internet, so wie Google auch, ist aber nicht die Google-Suche selbst. Wie du Google direkt anbindest, steht unten unter „Eigene Werkzeuge“.
+**Die Buchstaben-Animation** steht in `app.js`, Abschnitt 6: Bearing merkt sich für jeden Buchstaben, wann er erschienen ist. Neue Buchstaben bekommen ein `<span class="b">`, und die CSS-Animation `einblenden` in `style.css` blendet sie ein.
 
 ---
 
 ## Anpassen und erweitern
 
-### Einstellungen ändern → `config.py`
+> **Tipp fürs iPad:** Du kannst jede Datei direkt auf github.com bearbeiten (Datei öffnen → Stift-Symbol → *Commit changes*). Nach ca. 1 Minute ist die Änderung auf deiner Bearing-Seite live.
 
-```python
-STANDARD_MODELL = "claude-opus-5-5"   # welches Modell beim Start ausgewählt ist
-MAX_SUCHEN = 15                       # wie oft pro Antwort gesucht werden darf
-MAX_SEITEN_LESEN = 10                 # wie viele Seiten komplett gelesen werden dürfen
-AUFWAND = "high"                      # "low" = schnell & günstig … "max" = maximal gründlich
-SYSTEM_PROMPT = """..."""             # wie sich Bearing verhalten soll (Persönlichkeit, Regeln)
+### Einstellungen → `einstellungen.js`
+
+```js
+export const STANDARD_MODELL = "standard";   // welches Modell beim Start ausgewählt ist
+export const MAX_ANTWORT = 1200;              // maximale Länge einer Antwort
+export const MAX_QUELLENTEXT = 6000;          // wie viel Quellentext die KI pro Frage liest
+export const WIKIPEDIA_SPRACHEN = ["de", "en"];
+export const SYSTEM_PROMPT = `...`;           // wie sich Bearing verhalten soll
 ```
 
-Nach jeder Änderung den Server neu starten (`Strg + C`, dann wieder `python app.py`).
+### Ein anderes KI-Modell hinzufügen
 
-### Ein weiteres Claude-Modell hinzufügen
+In `einstellungen.js` einen Eintrag in `MODELLE` kopieren:
 
-In `config.py` einfach einen Eintrag in `MODELLE` kopieren:
-
-```python
+```js
 {
-    "id": "claude-fable-5-2",           # die Modell-ID von Anthropic
-    "name": "Bearing Ultra",            # Name im Menü
-    "beschreibung": "Claude Fable 5.2 · das stärkste Modell",
-    "anbieter": "claude",               # welche Datei in anbieter/ zuständig ist
+  id: "llama",                              // frei wählbar
+  name: "Bearing Llama",                    // Name im Menü
+  beschreibung: "Llama 3.2 · 3 B",
+  webllm: "Llama-3.2-3B-Instruct-{q}-MLC",  // Name des Modells bei WebLLM
+  speicherGB: 2.3,
 },
 ```
 
-Fertig, das Modell erscheint sofort im Menü.
+Welche Modelle es gibt, steht in der Liste von WebLLM: https://github.com/mlc-ai/web-llm/blob/main/src/config.ts (nach `model_id` suchen). Das `{q}` setzt Bearing automatisch passend zu deinem Gerät ein. Ein paar Beispiele:
 
-### Ein Modell einer anderen Firma einbauen (z.B. OpenAI, Mistral, ein lokales Modell)
+| Modell | `webllm` |
+|---|---|
+| Llama 3.2 1B (sehr klein) | `Llama-3.2-1B-Instruct-{q}-MLC` |
+| Qwen 3.5 9B (sehr groß) | `Qwen3.5-9B-{q}-MLC` |
+| Gemma 2 2B | `gemma-2-2b-it-{q}-MLC` |
+| Phi 3.5 mini | `Phi-3.5-mini-instruct-{q}-MLC` |
 
-Jeder Anbieter ist **eine Datei** mit **einer Funktion** `antworte(verlauf, modell_id)`. Die Funktion bekommt den Verlauf und gibt die Antwort mit `yield` Stück für Stück zurück.
+Bei Qwen-Modellen `denkenAus: true` setzen. Bei Modellen, die Bilder verstehen, `sehen: true` setzen.
 
-**1.** `anbieter/demo.py` kopieren, z.B. als `anbieter/meinanbieter.py`:
+### Eine weitere Suchquelle hinzufügen → `suche.js`
 
-```python
-def antworte(verlauf, modell_id):
-    # verlauf = [{"rolle": "nutzer", "text": "..."}, {"rolle": "bearing", "text": "..."}, ...]
+Jede Quelle ist eine Funktion, die eine Liste von Treffern zurückgibt:
 
-    # Hier die API der anderen Firma aufrufen (siehe deren Dokumentation)
-    # und jedes Textstück so zurückgeben:
-    for stueck in ...:
-        yield {"typ": "text", "text": stueck}
-
-    # Quellen kannst du so anhängen (erscheinen als ① ② im Text):
-    yield {"typ": "zitate", "quellen": [{"url": "https://…", "titel": "…"}]}
-```
-
-**2.** In `anbieter/__init__.py` eintragen:
-
-```python
-from . import claude, demo, meinanbieter
-
-ANBIETER = {
-    "claude": claude.antworte,
-    "demo": demo.antworte,
-    "meinanbieter": meinanbieter.antworte,
+```js
+async function meineQuelle(anfrage) {
+  const daten = await fetch("https://…?q=" + encodeURIComponent(anfrage)).then((r) => r.json());
+  return daten.ergebnisse.map((e) => ({ titel: e.title, url: e.url, text: e.text }));
 }
 ```
 
-**3.** In `config.py` ein Modell mit `"anbieter": "meinanbieter"` hinzufügen.
+Danach unten in die Liste `QUELLEN` eintragen. Wichtig: Die Seite muss Abfragen aus dem Browser erlauben („CORS“). Gut geeignet sind zum Beispiel:
 
-Die Oberfläche musst du dafür nicht anfassen. Sie zeigt alles an, was im richtigen Format ankommt.
+- **Wikinews / Wiktionary / Wikivoyage**: gleiche Schnittstelle wie Wikipedia, nur andere Adresse
+- **OpenAlex**: wissenschaftliche Artikel
+- **Open Library**: Bücher
 
-### Eigene Werkzeuge (z.B. Google-Suche direkt, Wetter, Rechner)
-
-In `anbieter/claude.py` steht die Funktion `werkzeuge()`. Dort kannst du weitere Werkzeuge hinzufügen. Eigene Werkzeuge (etwa die *Google Custom Search API*) beschreibst du mit Name, Beschreibung und Eingabefeldern. Claude entscheidet dann selbst, wann es sie aufruft, und dein Python-Code führt sie aus. Wie das genau geht, steht in der Anthropic-Dokumentation unter *Tool use*: https://platform.claude.com/docs
-
-### Design ändern → `static/style.css`
-
-Ganz oben stehen die Farben als Variablen:
+### Design ändern → `style.css`
 
 ```css
 --akzent-1: #8b6bff;   /* Violett */
 --akzent-2: #4ef0d2;   /* Türkis  */
 ```
 
-Die Geschwindigkeit der Buchstaben-Animation stellst du in `static/app.js` ein:
+Geschwindigkeit der Buchstaben-Animation in `app.js`:
 
 ```js
 const DAUER = 220;   // Dauer des Einblendens pro Buchstabe (ms)
 const STAFFEL = 7;   // Abstand zwischen zwei Buchstaben (ms)
 ```
 
-### Startvorschläge ändern → `static/app.js`
+### Startvorschläge → `app.js`
 
-Suche nach `VORSCHLAEGE` und trage deine eigenen Beispiel-Fragen ein.
-
----
-
-## Ideen für später
-
-- Konten und Speichern der Unterhaltungen auf dem Server (z.B. mit SQLite)
-- Bilder und PDFs hochladen (Claude kann beides lesen)
-- Spracheingabe über das Mikrofon
-- „Tiefe Recherche“-Knopf, der `AUFWAND` auf `"max"` und `MAX_SUCHEN` auf 30 stellt
-- Online stellen (z.B. auf Render, Railway oder einem eigenen Server). Den API-Schlüssel dabei nie in den Code schreiben, sondern immer als Umgebungsvariable setzen.
+Nach `VORSCHLAEGE` suchen und eigene Beispiel-Fragen eintragen.
 
 ---
 
-## Hinweise
+## Am Computer testen (optional)
 
-- Bearing Pro und Bearing haben ein automatisches **Ausweich-Modell**: Lehnt das Modell eine Anfrage ab, springt serverseitig ein anderes Claude-Modell ein.
-- Die Kosten richten sich nach der Nutzung deines Anthropic-Kontos. Bearing Flash ist am günstigsten.
-- `app.py` nutzt den Entwicklungs-Server von Flask. Für zu Hause reicht das. Für den Betrieb im Internet nimmst du einen richtigen Server wie `gunicorn`.
+Die Seite muss über einen kleinen Webserver geöffnet werden, ein Doppelklick auf `index.html` reicht nicht. Zum Beispiel mit:
+
+```bash
+npx serve .
+```
+
+Dann `http://localhost:3000` in Chrome, Edge oder Safari öffnen.
+
+---
+
+## Bausteine & Lizenzen
+
+- [WebLLM](https://github.com/mlc-ai/web-llm): führt KI-Modelle im Browser aus (Apache 2.0)
+- [pdf.js](https://github.com/mozilla/pdf.js): liest PDFs (Apache 2.0)
+- [Tesseract.js](https://github.com/naptha/tesseract.js): erkennt Text in Bildern (Apache 2.0)
+- KI-Modelle: Qwen 3.5 (Alibaba) und Phi 3.5 Vision (Microsoft). Ihre Lizenzen stehen auf den jeweiligen Modellseiten bei Hugging Face (huggingface.co/mlc-ai)
+
+Die Lizenztexte liegen im Ordner `lib/`.

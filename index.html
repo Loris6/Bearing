@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Bearing</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#09090b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bearing">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -84,7 +89,8 @@
         <div class="start" id="start">
           <div class="start-icon"><img src="icon.svg" alt=""></div>
           <h1>Wohin geht <em>die Suche?</em></h1>
-          <p>Bearing durchsucht das Web, liest die Quellen und belegt jede Antwort.</p>
+          <p>Bearing läuft komplett auf deinem Gerät, durchsucht Wikipedia, liest deine PDFs und Bilder und belegt jede Antwort.</p>
+          <div class="geraet-hinweis" id="geraet-hinweis" style="display:none"></div>
           <div class="vorschlaege" id="vorschlaege"></div>
         </div>
         <div class="nachrichten" id="nachrichten"></div>
@@ -93,24 +99,30 @@
       <!-- Eingabe -->
       <div class="eingabe-bereich">
         <form class="eingabe" id="eingabe-form">
+          <div class="anhaenge" id="anhaenge"></div>
           <textarea id="eingabe" rows="1" placeholder="Frag Bearing etwas …" autocomplete="off"></textarea>
           <div class="eingabe-leiste">
-            <span class="eingabe-hinweis">
+            <button type="button" class="icon-knopf anhang-knopf" id="anhang-knopf" title="Bild oder PDF anhängen">
+              <svg viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
+            </button>
+            <input type="file" id="datei-wahl" accept="image/*,application/pdf,.pdf" multiple hidden>
+            <button type="button" class="eingabe-hinweis" id="websuche" title="Websuche an/aus">
               <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-              <span id="websuche-text">Websuche aktiv</span>
-            </span>
+              <span id="websuche-text">Wikipedia-Suche an</span>
+            </button>
             <button type="submit" class="senden" id="senden" title="Senden (Enter)">
               <svg viewBox="0 0 24 24" class="pfeil"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
               <svg viewBox="0 0 24 24" class="stopp"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
             </button>
           </div>
         </form>
-        <p class="fussnote">Bearing kann sich irren. Prüfe wichtige Infos in den Quellen.</p>
+        <p class="fussnote">Läuft lokal auf deinem Gerät · Bearing kann sich irren, prüfe wichtige Infos in den Quellen.</p>
       </div>
     </main>
   </div>
 
   <div class="toast" id="toast"></div>
-  <script src="app.js"></script>
+  <div class="ablage-hinweis">Datei hier ablegen</div>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

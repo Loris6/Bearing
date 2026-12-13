@@ -1,30 +1,39 @@
 // ============================================================
-//  app.js  –  Alles, was im Browser passiert
+//  app.js  –  Alles, was auf dem Bildschirm passiert
 // ============================================================
 //
 //  Aufbau dieser Datei:
 //    1. Zustand        – welche Unterhaltungen es gibt (gespeichert im Browser)
-//    2. Modelle        – Auswahl oben links
+//    2. Modelle        – Auswahl oben links, Download-Status
 //    3. Seitenleiste   – Liste der Unterhaltungen
 //    4. Nachrichten    – Anzeigen von Fragen & Antworten
 //    5. Markdown       – Text hübsch formatieren
 //    6. Animation      – jeder Buchstabe blendet schnell ein
-//    7. Senden         – Frage an den Server schicken & Antwort empfangen
-//    8. Kleinkram      – Tastenkürzel, Design, Export …
+//    7. Anhänge        – Bilder & PDFs hochladen
+//    8. Fragen         – Frage an die KI (ki.js) geben & Antwort anzeigen
+//    9. Kleinkram      – Tastenkürzel, Design, Export …
+
+import { MODELLE, STANDARD_MODELL } from "./einstellungen.js";
+import * as ki from "./ki.js";
+import { leseDatei } from "./dateien.js";
 
 const $ = (s) => document.querySelector(s);
 
 // ------------------------------------------------------------
 // 1. ZUSTAND
 // ------------------------------------------------------------
-const SPEICHER = "bearing.chats.v1";
+const SPEICHER = "bearing.chats.v2";
 let chats = JSON.parse(localStorage.getItem(SPEICHER) || "[]");
 let aktiveId = null;
-let laufend = null;              // { controller, nachricht }
+let laufend = null;              // { abgebrochen, nachricht }
 const ui = new WeakMap();        // Nachricht -> ihre HTML-Elemente
 
 function speichern() {
-  localStorage.setItem(SPEICHER, JSON.stringify(chats));
+  try {
+    localStorage.setItem(SPEICHER, JSON.stringify(chats));
+  } catch {
+    toast("Speicher voll – lösche alte Unterhaltungen");
+  }
 }
 
 function aktiverChat() {
@@ -38,47 +47,65 @@ function neueId() {
 // ------------------------------------------------------------
 // 2. MODELLE
 // ------------------------------------------------------------
-let modelle = [];
-let modell = localStorage.getItem("bearing.modell");
+let modellId = localStorage.getItem("bearing.modell");
+if (!MODELLE.some((m) => m.id === modellId)) modellId = STANDARD_MODELL;
+const modell = () => MODELLE.find((m) => m.id === modellId);
+const gespeichert = {};          // Modell-ID -> schon heruntergeladen?
+let geraet = { ok: true };
 
-async function modelleLaden() {
-  try {
-    const antwort = await fetch("/api/modelle");
-    const daten = await antwort.json();
-    modelle = daten.modelle;
-    if (!modelle.some((m) => m.id === modell)) modell = daten.standard;
-  } catch {
-    modelle = [{ id: "demo", name: "Demo", beschreibung: "Server nicht erreichbar" }];
-    modell = "demo";
-  }
-  modellMenueZeichnen();
+async function modelleZeichnen() {
+  $("#modell-name").textContent = modell().name;
+  $("#modell-menue").innerHTML = MODELLE.map((m) => `
+    <div class="modell-option ${m.id === modellId ? "gewaehlt" : ""}" data-id="${m.id}">
+      <span class="modell-info"><strong>${esc(m.name)}</strong><small>${esc(m.beschreibung)}</small>
+        <small class="modell-status">${gespeichert[m.id] ? "✓ Gespeichert" : "Wird beim ersten Mal geladen"} · ~${String(m.speicherGB).replace(".", ",")} GB</small>
+      </span>
+      ${gespeichert[m.id] ? `<button class="modell-loeschen" data-loeschen="${m.id}" title="Vom Gerät löschen">${ICON.muell}</button>` : ""}
+      <svg class="haken" viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg>
+    </div>`).join("") +
+    `<p class="modell-hinweis">Alle Modelle laufen komplett auf deinem Gerät – ohne Server, ohne KI-Dienst.</p>`;
+  $("#websuche-text").textContent = websuche ? "Wikipedia-Suche an" : "Websuche aus";
+  $("#websuche").classList.toggle("aus", !websuche);
 }
 
-function modellMenueZeichnen() {
-  const aktuell = modelle.find((m) => m.id === modell);
-  $("#modell-name").textContent = aktuell ? aktuell.name : "Bearing";
-  $("#websuche-text").textContent = modell === "demo" ? "Demo · ohne Websuche" : "Websuche aktiv";
-  $("#modell-menue").innerHTML = modelle.map((m) => `
-    <button class="modell-option ${m.id === modell ? "gewaehlt" : ""}" data-id="${m.id}">
-      <span><strong>${esc(m.name)}</strong><small>${esc(m.beschreibung)}</small></span>
-      <svg class="haken" viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg>
-    </button>`).join("");
+async function speicherStatusLaden() {
+  for (const m of MODELLE) gespeichert[m.id] = await ki.istGespeichert(m);
+  modelleZeichnen();
 }
 
 $("#modell-knopf").onclick = (e) => {
   e.stopPropagation();
   $("#modell-wahl").classList.toggle("offen");
 };
-$("#modell-menue").onclick = (e) => {
-  const knopf = e.target.closest(".modell-option");
-  if (!knopf) return;
-  modell = knopf.dataset.id;
-  localStorage.setItem("bearing.modell", modell);
-  modellMenueZeichnen();
+$("#modell-menue").onclick = async (e) => {
+  e.stopPropagation();
+  const loeschen = e.target.closest("[data-loeschen]");
+  if (loeschen) {
+    const m = MODELLE.find((x) => x.id === loeschen.dataset.loeschen);
+    if (laufend || !confirm(`${m.name} vom Gerät löschen? Beim nächsten Mal wird es neu heruntergeladen.`)) return;
+    await ki.loescheModell(m);
+    gespeichert[m.id] = false;
+    modelleZeichnen();
+    toast(`${m.name} gelöscht`);
+    return;
+  }
+  const option = e.target.closest(".modell-option");
+  if (!option) return;
+  modellId = option.dataset.id;
+  localStorage.setItem("bearing.modell", modellId);
+  modelleZeichnen();
   $("#modell-wahl").classList.remove("offen");
-  toast(`Modell: ${modelle.find((m) => m.id === modell).name}`);
+  toast(`Modell: ${modell().name}`);
 };
 document.addEventListener("click", () => $("#modell-wahl").classList.remove("offen"));
+
+// Websuche an/aus
+let websuche = localStorage.getItem("bearing.websuche") !== "aus";
+$("#websuche").onclick = () => {
+  websuche = !websuche;
+  localStorage.setItem("bearing.websuche", websuche ? "an" : "aus");
+  modelleZeichnen();
+};
 
 // ------------------------------------------------------------
 // 3. SEITENLEISTE
@@ -92,7 +119,10 @@ const ICON = {
   haken: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg>',
   suche: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
   seite: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>',
+  pdf: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><text x="12" y="17" font-size="5.5" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">PDF</text></svg>',
+  bild: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>',
   runter: '<svg viewBox="0 0 24 24" class="pfeil"><path d="M7 10l5 5 5-5"/></svg>',
+  zu: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 
 function listeZeichnen() {
@@ -146,7 +176,7 @@ $("#chat-liste").onclick = (e) => {
   } else if (aktion === "umbenennen") {
     umbenennen(eintrag, chat);
   } else if (aktion === "loeschen") {
-    if (laufend && chat.nachrichten.includes(laufend.nachricht)) laufend.controller.abort();
+    if (laufend && chat.nachrichten.includes(laufend.nachricht)) abbrechen();
     chats = chats.filter((c) => c !== chat);
     speichern();
     if (aktiveId === chat.id) neuerChat(); else listeZeichnen();
@@ -183,10 +213,12 @@ $("#chat-suche").oninput = listeZeichnen;
 
 function neuerChat() {
   aktiveId = null;
+  anhaenge = [];
+  anhaengeZeichnen();
   $("#nachrichten").innerHTML = "";
   $("#start").classList.remove("versteckt");
   listeZeichnen();
-  $("#eingabe").focus();
+  eingabe.focus();
 }
 
 function oeffneChat(id) {
@@ -210,19 +242,26 @@ $("#abdunkler").onclick = () => seitenleiste(false);
 // ------------------------------------------------------------
 // 4. NACHRICHTEN ANZEIGEN
 // ------------------------------------------------------------
+function anhangHtml(a) {
+  return a.vorschau
+    ? `<span class="anhang bild-anhang"><img src="${a.vorschau}" alt=""><span>${esc(a.name)}</span></span>`
+    : `<span class="anhang">${a.art === "pdf" ? ICON.pdf : ICON.seite}<span>${esc(a.name)}</span></span>`;
+}
+
 function baueNachricht(n) {
   const el = document.createElement("div");
   el.className = `nachricht ${n.rolle}`;
 
   if (n.rolle === "nutzer") {
-    el.innerHTML = `<div class="nutzer-blase"></div>`;
-    el.firstChild.textContent = n.text;
-    el.ondblclick = () => bearbeiten(n);
+    el.innerHTML = `${n.anhaenge?.length ? `<div class="anhaenge-zeile">${n.anhaenge.map(anhangHtml).join("")}</div>` : ""}<div class="nutzer-blase"></div>`;
+    el.querySelector(".nutzer-blase").textContent = n.text;
+    el.querySelector(".nutzer-blase").ondblclick = () => bearbeiten(n);
     return el;
   }
 
   el.innerHTML = `
     <div class="bearing-kopf"><img src="icon.svg" alt=""><span class="name">Bearing</span><span class="status"></span></div>
+    <div class="laden"><div class="laden-text"></div><div class="laden-balken"><div></div></div></div>
     <div class="recherche"><button class="recherche-kopf"><span class="punkt"></span><span class="recherche-text"></span>${ICON.runter}</button><div class="recherche-inhalt"></div></div>
     <div class="antwort"></div>
     <div class="quellen-platz"></div>
@@ -235,6 +274,7 @@ function baueNachricht(n) {
   const teile = {
     el,
     status: el.querySelector(".status"),
+    laden: el.querySelector(".laden"),
     recherche: el.querySelector(".recherche"),
     rechercheText: el.querySelector(".recherche-text"),
     rechercheInhalt: el.querySelector(".recherche-inhalt"),
@@ -259,6 +299,7 @@ function baueNachricht(n) {
   zeichneQuellen(n);
   zeichneStatus(n, live);
   zeichneFehler(n);
+  zeichneLaden(n);
   return el;
 }
 
@@ -269,43 +310,70 @@ function zeichneStatus(n, live) {
   t.el.querySelector(".nachricht-aktionen").style.display = live ? "none" : "";
 }
 
+function zeichneLaden(n) {
+  const t = ui.get(n);
+  if (!t) return;
+  const sichtbar = n.laden && n.laden.anteil < 1;
+  t.laden.style.display = sichtbar ? "" : "none";
+  if (!sichtbar) return;
+  const prozent = Math.round(n.laden.anteil * 100);
+  const ausSpeicher = /cache/i.test(n.laden.text || "") && gespeichert[modellId];
+  t.laden.querySelector(".laden-text").textContent = ausSpeicher
+    ? `Startet ${modell().name} … ${prozent} %`
+    : `Einmaliger Download von ${modell().name} (danach offline gespeichert) · ${prozent} %`;
+  t.laden.querySelector(".laden-balken div").style.width = `${Math.round(n.laden.anteil * 100)}%`;
+}
+
 function zeichneRecherche(n, live) {
   const t = ui.get(n);
   if (!t) return;
-  const suchen = n.schritte.filter((s) => s.art === "suche").length;
-  const seiten = n.schritte.filter((s) => s.art === "lesen").length;
+  const anzahl = (art) => n.schritte.filter((s) => s.art === art).length;
+  const suchen = anzahl("suche"), seiten = anzahl("lesen"), dateien = anzahl("datei");
   t.recherche.style.display = n.schritte.length ? "" : "none";
   t.recherche.classList.toggle("laeuft", !!live);
   const teile = [];
   if (suchen) teile.push(`${suchen} ${suchen === 1 ? "Suche" : "Suchen"}`);
-  if (seiten) teile.push(`${seiten} ${seiten === 1 ? "Seite" : "Seiten"} gelesen`);
-  if (n.gefunden.length) teile.push(`${n.gefunden.length} Treffer`);
+  if (seiten) teile.push(`${seiten} ${seiten === 1 ? "Artikel" : "Artikel"} gelesen`);
+  if (dateien) teile.push(`${dateien} ${dateien === 1 ? "Datei" : "Dateien"}`);
   t.rechercheText.textContent = (live ? "Recherchiert · " : "Recherche · ") + teile.join(" · ");
-  t.rechercheInhalt.innerHTML = n.schritte.map((s) =>
-    `<div class="schritt">${s.art === "suche" ? ICON.suche : ICON.seite}<span>${esc(s.art === "suche" ? s.text : domain(s.text) + " – " + s.text)}</span></div>`
-  ).join("");
+  t.rechercheInhalt.innerHTML = n.schritte.map((s) => {
+    const icon = s.art === "suche" ? ICON.suche : s.art === "datei" ? ICON.pdf : ICON.seite;
+    const text = s.art === "lesen" ? `${s.titel || domain(s.text)}` : s.text;
+    return `<div class="schritt">${icon}<span>${esc(text)}</span></div>`;
+  }).join("");
+}
+
+// Welche Quellen-Nummern kommen im Text vor?
+function zitierteNummern(n) {
+  return new Set([...n.text.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)].flatMap((m) => m[1].split(",").map((x) => +x.trim())));
+}
+
+function quellenKarte(q, i) {
+  const kopf = q.datei
+    ? `${ICON.pdf}<span class="domain">Deine Datei</span>`
+    : `<img src="${favicon(q.url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="domain">${esc(domain(q.url))}</span>`;
+  const inhalt = `<span class="quelle-oben">${kopf}<span class="nr">${q.nr}</span></span><span class="quelle-titel">${esc(q.titel)}</span>`;
+  return q.url
+    ? `<a class="quelle" href="${esc(q.url)}" target="_blank" rel="noopener" style="animation-delay:${i * 40}ms">${inhalt}</a>`
+    : `<div class="quelle" style="animation-delay:${i * 40}ms">${inhalt}</div>`;
 }
 
 function zeichneQuellen(n) {
   const t = ui.get(n);
   if (!t) return;
+  const live = laufend && laufend.nachricht === n;
+  const zitiert = zitierteNummern(n);
+  const genutzt = n.quellen.filter((q) => zitiert.has(q.nr));
+  const weitere = n.quellen.filter((q) => !zitiert.has(q.nr));
   let html = "";
-  if (n.quellen.length) {
-    html += `<div class="quellen"><div class="quellen-titel">Quellen</div><div class="quellen-raster">` +
-      n.quellen.map((q, i) => `
-        <a class="quelle" href="${esc(q.url)}" target="_blank" rel="noopener" style="animation-delay:${i * 40}ms">
-          <span class="quelle-oben"><img src="${favicon(q.url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="domain">${esc(domain(q.url))}</span><span class="nr">${i + 1}</span></span>
-          <span class="quelle-titel">${esc(q.titel)}</span>
-        </a>`).join("") + `</div>`;
+  if (genutzt.length) {
+    html += `<div class="quellen-titel">Quellen</div><div class="quellen-raster">${genutzt.map(quellenKarte).join("")}</div>`;
   }
-  const weitere = n.gefunden.filter((g) => !n.quellen.some((q) => q.url === g.url));
-  if (weitere.length && !(laufend && laufend.nachricht === n)) {
-    html += `${n.quellen.length ? "" : '<div class="quellen">'}<details class="weitere"><summary>${weitere.length} ${weitere.length === 1 ? "weitere durchsuchte Seite" : "weitere durchsuchte Seiten"}</summary><div class="weitere-liste">` +
-      weitere.map((g) => `<a href="${esc(g.url)}" target="_blank" rel="noopener" title="${esc(g.titel)}"><img src="${favicon(g.url)}" alt="" loading="lazy" onerror="this.style.display='none'"><span>${esc(domain(g.url))}</span></a>`).join("") +
-      `</div></details>${n.quellen.length ? "" : "</div>"}`;
+  if (weitere.length && !live) {
+    html += `<details class="weitere"><summary>${weitere.length} ${weitere.length === 1 ? "weitere gelesene Quelle" : "weitere gelesene Quellen"}</summary>
+      <div class="quellen-raster klein">${weitere.map(quellenKarte).join("")}</div></details>`;
   }
-  if (n.quellen.length) html += "</div>";
-  t.quellen.innerHTML = html;
+  t.quellen.innerHTML = html ? `<div class="quellen">${html}</div>` : "";
 }
 
 function zeichneFehler(n) {
@@ -329,11 +397,17 @@ function inline(text, quellen) {
     h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
     h = h.replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, "$1<em>$2</em>");
     h = h.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    // Zitat-Marker ⟦1,2⟧ -> kleine Nummern-Knöpfe
-    h = h.replace(/⟦([\d,]+)⟧/g, (_, nummern) => nummern.split(",").map((nr) => {
-      const q = quellen[nr - 1];
-      return q ? `<a class="zitat" href="${esc(q.url)}" target="_blank" rel="noopener" title="${esc(q.titel)}">${nr}</a>` : "";
-    }).join(""));
+    // Quellen-Nummern [1] oder [1, 2] -> kleine Nummern-Knöpfe
+    h = h.replace(/\s?\[(\d+(?:\s*,\s*\d+)*)\]/g, (ganz, nummern) => {
+      const knoepfe = nummern.split(",").map((x) => {
+        const q = quellen.find((q) => q.nr === +x.trim());
+        if (!q) return "";
+        return q.url
+          ? `<a class="zitat" href="${esc(q.url)}" target="_blank" rel="noopener" title="${esc(q.titel)}">${q.nr}</a>`
+          : `<span class="zitat" title="${esc(q.titel)}">${q.nr}</span>`;
+      }).join("");
+      return knoepfe || ganz;
+    });
     return h;
   }).join("");
 }
@@ -455,16 +529,82 @@ function planeZeichnen(n) {
 }
 
 // ------------------------------------------------------------
-// 7. SENDEN & EMPFANGEN
+// 7. ANHÄNGE  (Bilder & PDFs)
+// ------------------------------------------------------------
+let anhaenge = [];   // [{ id, name, art, status: "liest" | "fertig" | "fehler", daten }]
+
+$("#anhang-knopf").onclick = () => $("#datei-wahl").click();
+$("#datei-wahl").onchange = (e) => {
+  dateienHinzufuegen([...e.target.files]);
+  e.target.value = "";
+};
+
+// Einfügen (z.B. Screenshot) und Ziehen & Ablegen
+eingabeBereich().addEventListener("paste", (e) => {
+  const dateien = [...e.clipboardData.files];
+  if (dateien.length) { e.preventDefault(); dateienHinzufuegen(dateien); }
+});
+document.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("ziehen"); });
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("ziehen"); });
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  document.body.classList.remove("ziehen");
+  dateienHinzufuegen([...e.dataTransfer.files]);
+});
+
+function eingabeBereich() { return $("#eingabe-form"); }
+
+function dateienHinzufuegen(dateien) {
+  for (const datei of dateien) {
+    if (!(datei.type.startsWith("image/") || datei.type === "application/pdf" || /\.pdf$/i.test(datei.name))) {
+      toast(`${datei.name}: nur Bilder & PDFs`);
+      continue;
+    }
+    const anhang = { id: neueId(), name: datei.name, art: datei.type.startsWith("image/") ? "bild" : "pdf", status: "liest", info: "Wird gelesen …" };
+    anhaenge.push(anhang);
+    anhaengeZeichnen();
+    leseDatei(datei, (info) => { anhang.info = info; anhaengeZeichnen(); })
+      .then((daten) => { anhang.daten = daten; anhang.status = "fertig"; })
+      .catch((fehler) => { anhang.status = "fehler"; anhang.info = fehler.message; toast("Datei konnte nicht gelesen werden"); })
+      .finally(() => { anhaengeZeichnen(); knopfAktualisieren(); });
+  }
+  knopfAktualisieren();
+  eingabe.focus();
+}
+
+function anhaengeZeichnen() {
+  $("#anhaenge").innerHTML = anhaenge.map((a) => `
+    <div class="anhang-chip ${a.status}" data-id="${a.id}" title="${esc(a.info || "")}">
+      ${a.daten?.vorschau ? `<img src="${a.daten.vorschau}" alt="">` : a.art === "pdf" ? ICON.pdf : ICON.bild}
+      <span class="anhang-name"><strong>${esc(a.name)}</strong><small>${esc(
+        a.status === "liest" ? a.info : a.status === "fehler" ? "Fehler" : a.art === "pdf" ? `PDF · ${a.daten.seitenzahl} ${a.daten.seitenzahl === 1 ? "Seite" : "Seiten"}` : a.daten.teile.length ? "Bild · Text erkannt" : "Bild")}</small></span>
+      <button class="anhang-weg" title="Entfernen">${ICON.zu}</button>
+    </div>`).join("");
+  $("#anhaenge").style.display = anhaenge.length ? "" : "none";
+}
+
+$("#anhaenge").onclick = (e) => {
+  const chip = e.target.closest(".anhang-chip");
+  if (chip && e.target.closest(".anhang-weg")) {
+    anhaenge = anhaenge.filter((a) => a.id !== chip.dataset.id);
+    anhaengeZeichnen();
+    knopfAktualisieren();
+  }
+};
+
+// ------------------------------------------------------------
+// 8. FRAGEN & ANTWORTEN
 // ------------------------------------------------------------
 const eingabe = $("#eingabe");
 const sendenKnopf = $("#senden");
 
 $("#eingabe-form").onsubmit = (e) => {
   e.preventDefault();
-  if (laufend) { laufend.controller.abort(); return; }
+  if (laufend) { abbrechen(); return; }
   const text = eingabe.value.trim();
-  if (text) frage(text);
+  if (!text && !anhaenge.length) return;
+  if (anhaenge.some((a) => a.status === "liest")) return toast("Dateien werden noch gelesen …");
+  frage(text || "Fasse die angehängte Datei zusammen.");
 };
 
 eingabe.addEventListener("keydown", (e) => {
@@ -483,7 +623,7 @@ function groesseAnpassen() {
 function knopfAktualisieren() {
   sendenKnopf.classList.toggle("laeuft", !!laufend);
   sendenKnopf.title = laufend ? "Stoppen" : "Senden (Enter)";
-  sendenKnopf.disabled = !laufend && !eingabe.value.trim();
+  sendenKnopf.disabled = !laufend && (!geraet.ok || (!eingabe.value.trim() && !anhaenge.length) || anhaenge.some((a) => a.status === "liest"));
 }
 
 function frage(text) {
@@ -496,70 +636,74 @@ function frage(text) {
       geaendert: Date.now(),
       angepinnt: false,
       nachrichten: [],
+      dateien: [],
     };
     chats.push(chat);
     aktiveId = chat.id;
     $("#start").classList.add("versteckt");
   }
+  chat.dateien ||= [];
 
-  const nutzer = { rolle: "nutzer", text };
+  // Fertig gelesene Anhänge an die Unterhaltung hängen
+  const neu = anhaenge.filter((a) => a.status === "fertig").map((a) => a.daten);
+  chat.dateien.push(...neu.map(({ name, art, seitenzahl, teile }) => ({ name, art, seitenzahl, teile })));
+
+  const nutzer = {
+    rolle: "nutzer",
+    text,
+    anhaenge: neu.map((d) => ({ name: d.name, art: d.art, vorschau: d.vorschau })),
+  };
   chat.nachrichten.push(nutzer);
   $("#nachrichten").append(baueNachricht(nutzer));
 
+  const bilder = neu.filter((d) => d.bild).map((d) => d.bild);
+  anhaenge = [];
+  anhaengeZeichnen();
   eingabe.value = "";
   groesseAnpassen();
-  antwortHolen(chat);
+  antwortHolen(chat, bilder);
 }
 
-async function antwortHolen(chat) {
-  const n = { rolle: "bearing", text: "", quellen: [], gefunden: [], schritte: [], status: "", fehler: "" };
+function abbrechen() {
+  if (!laufend) return;
+  laufend.abgebrochen = true;
+  ki.stoppe();
+}
+
+async function antwortHolen(chat, bilder = []) {
+  const n = { rolle: "bearing", text: "", quellen: [], schritte: [], status: "", fehler: "", laden: null };
   const verlauf = chat.nachrichten
     .filter((m) => m.text.trim())
-    .map((m) => ({ rolle: m.rolle, text: m.text.replace(/⟦[\d,]+⟧/g, "") }));
+    .map((m) => ({ rolle: m.rolle, text: m.text }));
 
   chat.nachrichten.push(n);
   chat.geaendert = Date.now();
   speichern();
   listeZeichnen();
 
-  const controller = new AbortController();
-  laufend = { controller, nachricht: n };
+  laufend = { abgebrochen: false, nachricht: n };
+  const lauf = laufend;
   knopfAktualisieren();
   if (aktiveId === chat.id) $("#nachrichten").append(baueNachricht(n));
   nachUntenScrollen(true);
 
   try {
-    const antwort = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ verlauf, modell }),
-      signal: controller.signal,
-    });
-    if (!antwort.ok) throw new Error(`Server-Fehler ${antwort.status}`);
-
-    // Antwort Stück für Stück lesen (Server-Sent Events)
-    const leser = antwort.body.getReader();
-    const decoder = new TextDecoder();
-    let puffer = "";
-    while (true) {
-      const { value, done } = await leser.read();
-      if (done) break;
-      puffer += decoder.decode(value, { stream: true });
-      const pakete = puffer.split("\n\n");
-      puffer = pakete.pop();
-      for (const paket of pakete) {
-        if (paket.startsWith("data: ")) verarbeite(n, JSON.parse(paket.slice(6)));
-      }
+    const ereignisse = ki.frage({ modell: modell(), verlauf, dateien: chat.dateien, bilder, websuche });
+    for await (const e of ereignisse) {
+      if (lauf.abgebrochen && e.typ !== "text") break;
+      verarbeite(n, e);
     }
   } catch (fehler) {
-    if (fehler.name !== "AbortError") n.fehler = "Verbindung fehlgeschlagen. Läuft der Server? (" + fehler.message + ")";
+    n.fehler = fehlerText(fehler);
   }
 
   laufend = null;
+  n.laden = null;
   knopfAktualisieren();
   if (!n.text && !n.fehler) n.fehler = "Abgebrochen.";
   chat.geaendert = Date.now();
   speichern();
+  speicherStatusLaden();
 
   const t = ui.get(n);
   if (t && t.el.isConnected) {
@@ -569,46 +713,47 @@ async function antwortHolen(chat) {
     zeichneQuellen(n);
     zeichneStatus(n, false);
     zeichneFehler(n);
+    zeichneLaden(n);
     if (unten) nachUntenScrollen();
   }
 }
 
-// Ein einzelnes Ereignis vom Server verarbeiten
+function fehlerText(fehler) {
+  const text = String(fehler?.message || fehler);
+  if (/memory|out of memory|allocation|device.*lost/i.test(text)) {
+    return "Zu wenig Arbeitsspeicher für dieses Modell. Wähle oben ein kleineres Modell (z.B. Bearing Mini).";
+  }
+  if (/fetch|network|Failed to fetch|load failed/i.test(text)) {
+    return "Download fehlgeschlagen. Prüfe die Internetverbindung und versuche es erneut.";
+  }
+  return "Fehler: " + text;
+}
+
+// Ein einzelnes Ereignis von der KI verarbeiten
 function verarbeite(n, e) {
   switch (e.typ) {
+    case "laden":
+      n.laden = { anteil: e.anteil, text: e.text };
+      n.status = e.anteil < 1 ? "Startet die KI auf deinem Gerät …" : "";
+      zeichneLaden(n);
+      zeichneStatus(n, true);
+      break;
     case "status":
       n.status = e.text;
       zeichneStatus(n, true);
       break;
     case "schritt":
-      n.schritte.push({ art: e.art, text: e.text });
+      n.schritte.push({ art: e.art, text: e.text, titel: e.titel });
       zeichneRecherche(n, true);
       break;
-    case "gefunden":
-      if (!n.gefunden.some((g) => g.url === e.url)) n.gefunden.push({ url: e.url, titel: e.titel });
-      zeichneRecherche(n, true);
+    case "quellen":
+      n.quellen = e.liste;
       break;
     case "text":
       n.text += e.text;
       zeichneStatus(n, true);
-      planeZeichnen(n);
-      break;
-    case "zitate": {
-      // Quellen nummerieren und einen Marker ⟦1,2⟧ ans Ende des Absatzes setzen
-      const nummern = e.quellen.map((q) => {
-        let i = n.quellen.findIndex((x) => x.url === q.url);
-        if (i < 0) { n.quellen.push({ url: q.url, titel: q.titel }); i = n.quellen.length - 1; }
-        return i + 1;
-      });
-      const marker = `⟦${[...new Set(nummern)].join(",")}⟧`;
-      n.text = n.text.replace(/\s*$/, (rest) => marker + rest);
       zeichneQuellen(n);
       planeZeichnen(n);
-      break;
-    }
-    case "fehler":
-      n.fehler = e.text;
-      zeichneFehler(n);
       break;
   }
 }
@@ -618,7 +763,6 @@ function neuGenerieren(n) {
   const chat = aktiverChat();
   const i = chat.nachrichten.indexOf(n);
   chat.nachrichten.splice(i);   // diese Antwort (und alles danach) entfernen
-  ui.get(n)?.el.remove();
   [...$("#nachrichten").children].slice(i).forEach((el) => el.remove());
   antwortHolen(chat);
 }
@@ -637,13 +781,13 @@ function bearbeiten(n) {
 }
 
 // ------------------------------------------------------------
-// 8. KLEINKRAM
+// 9. KLEINKRAM
 // ------------------------------------------------------------
 function domain(url) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
 }
 function favicon(url) {
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain(url))}&sz=64`;
+  return `https://${new URL(url).hostname}/favicon.ico`;
 }
 
 function istUnten() {
@@ -656,8 +800,10 @@ function nachUntenScrollen(sofort) {
 }
 
 function alsMarkdown(n) {
-  let text = n.text.replace(/⟦([\d,]+)⟧/g, (_, nr) => nr.split(",").map((x) => `[${x}]`).join(""));
-  if (n.quellen.length) text += "\n\nQuellen:\n" + n.quellen.map((q, i) => `[${i + 1}] ${q.titel} – ${q.url}`).join("\n");
+  let text = n.text;
+  const zitiert = zitierteNummern(n);
+  const genutzt = n.quellen.filter((q) => zitiert.has(q.nr));
+  if (genutzt.length) text += "\n\nQuellen:\n" + genutzt.map((q) => `[${q.nr}] ${q.titel}${q.url ? " – " + q.url : ""}`).join("\n");
   return text;
 }
 
@@ -682,7 +828,7 @@ $("#exportieren").onclick = () => {
 
 $("#alles-loeschen").onclick = () => {
   if (!chats.length || !confirm("Wirklich alle Unterhaltungen löschen?")) return;
-  if (laufend) laufend.controller.abort();
+  abbrechen();
   chats = [];
   speichern();
   neuerChat();
@@ -704,7 +850,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     $("#modell-wahl").classList.remove("offen");
     seitenleiste(false);
-    if (laufend && document.activeElement === eingabe) laufend.controller.abort();
+    if (laufend && document.activeElement === eingabe) abbrechen();
   }
 });
 
@@ -719,20 +865,32 @@ function toast(text) {
 
 // Vorschläge auf dem Startbildschirm
 const VORSCHLAEGE = [
-  ["Was gibt es Neues?", "Die wichtigsten Nachrichten von heute"],
-  ["Vergleiche", "iPhone vs. Pixel – welches ist aktuell besser?"],
   ["Erkläre mir", "Wie funktioniert eine Wärmepumpe?"],
-  ["Finde heraus", "Was kostet ein Deutschlandticket gerade?"],
+  ["Finde heraus", "Wer hat das Penicillin entdeckt?"],
+  ["Vergleiche", "Unterschied zwischen Virus und Bakterium"],
+  ["Geschichte", "Was geschah beim Fall der Berliner Mauer?"],
 ];
 $("#vorschlaege").innerHTML = VORSCHLAEGE.map(([titel, text], i) =>
   `<button class="vorschlag" style="animation-delay:${120 + i * 60}ms"><strong>${titel}</strong>${text}</button>`).join("");
 $("#vorschlaege").onclick = (e) => {
   const v = e.target.closest(".vorschlag");
-  if (v) frage(v.lastChild.textContent);
+  if (v && !laufend && geraet.ok) frage(v.lastChild.textContent);
 };
 
 // Los geht's
-modelleLaden();
-listeZeichnen();
-knopfAktualisieren();
-eingabe.focus();
+async function start() {
+  modelleZeichnen();
+  listeZeichnen();
+  anhaengeZeichnen();
+  knopfAktualisieren();
+  eingabe.focus();
+
+  geraet = await ki.pruefeGeraet();
+  if (!geraet.ok) {
+    $("#geraet-hinweis").textContent = geraet.grund;
+    $("#geraet-hinweis").style.display = "";
+  }
+  knopfAktualisieren();
+  speicherStatusLaden();
+}
+start();
