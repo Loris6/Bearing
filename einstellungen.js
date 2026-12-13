@@ -2,66 +2,100 @@
 //  einstellungen.js  –  Alle Einstellungen von Bearing an EINEM Ort
 // ============================================================
 //
-//  Bearing läuft komplett auf deinem Gerät: Die KI wird einmal
-//  heruntergeladen und dann direkt im Browser (über die Grafikkarte, "WebGPU")
-//  ausgeführt. Es gibt keinen Server und keinen KI-Dienst im Hintergrund.
+//  Bearing hat eine EIGENE KI: Sie wird einmal auf dein Gerät geladen und
+//  rechnet dann direkt im Browser. Es gibt keinen KI-Dienst im Hintergrund.
 //
-//  Neues Modell hinzufügen? Einfach einen Eintrag in MODELLE kopieren.
-//  Alle möglichen Modelle findest du hier:
-//  https://github.com/mlc-ai/web-llm  (Datei src/config.ts, "model_id")
-//  "{q}" wird automatisch durch die passende Rechengenauigkeit ersetzt.
+//  Es gibt zwei "Motoren":
+//    "gpu"  – schnell, nutzt die Grafikeinheit (WebGPU). Neuere iPhones/iPads
+//             (iOS 26+), Android mit Chrome, Windows/Mac mit Chrome/Edge/Safari.
+//    "cpu"  – läuft auf JEDEM Gerät, aber langsamer. Wird automatisch genommen,
+//             wenn das Gerät kein WebGPU hat.
 
 export const MODELLE = [
+  // ---------- Grafikeinheit (WebGPU) ----------
   {
     id: "mini",
     name: "Bearing Mini",
-    beschreibung: "Qwen 3.5 · 0,8 B · für ältere iPads",
+    beschreibung: "Sehr schnell · für Handys",
+    motor: "gpu",
     webllm: "Qwen3.5-0.8B-{q}-MLC",
-    speicherGB: 1.6,
-    denkenAus: true,      // Qwen-Modelle können "nachdenken" – das schalten wir aus, damit es schneller geht
+    groesseGB: 1.6,
+    denkenAus: true,
   },
   {
     id: "standard",
     name: "Bearing",
-    beschreibung: "Qwen 3.5 · 2 B · guter Allrounder",
+    beschreibung: "Ausgewogen · empfohlen",
+    motor: "gpu",
     webllm: "Qwen3.5-2B-{q}-MLC",
-    speicherGB: 2.2,
+    groesseGB: 2.2,
     denkenAus: true,
   },
   {
     id: "pro",
     name: "Bearing Pro",
-    beschreibung: "Qwen 3.5 · 4 B · iPad mit M-Chip",
+    beschreibung: "Klügste Antworten · Tablets & Computer",
+    motor: "gpu",
     webllm: "Qwen3.5-4B-{q}-MLC",
-    speicherGB: 3.9,
+    groesseGB: 3.9,
     denkenAus: true,
   },
   {
     id: "vision",
     name: "Bearing Vision",
-    beschreibung: "Phi 3.5 Vision · sieht Bilder · iPad mit M-Chip",
+    beschreibung: "Versteht Bilder · Tablets & Computer",
+    motor: "gpu",
     webllm: "Phi-3.5-vision-instruct-{q}-MLC",
-    speicherGB: 4.5,
-    sehen: true,          // dieses Modell kann Bilder direkt ansehen
+    groesseGB: 4.5,
+    sehen: true,
+  },
+
+  // ---------- Prozessor (läuft überall) ----------
+  {
+    id: "cpu-mini",
+    name: "Bearing Mini",
+    beschreibung: "Läuft auf jedem Gerät",
+    motor: "cpu",
+    gguf: { repo: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", file: "qwen2.5-0.5b-instruct-q4_k_m.gguf" },
+    groesseGB: 0.4,
+  },
+  {
+    id: "cpu-standard",
+    name: "Bearing",
+    beschreibung: "Bessere Antworten · braucht etwas Geduld",
+    motor: "cpu",
+    gguf: { repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF", file: "qwen2.5-1.5b-instruct-q4_k_m.gguf" },
+    groesseGB: 1.1,
   },
 ];
 
-export const STANDARD_MODELL = "standard";
+// Welches Modell beim ersten Start gewählt wird (je nach Motor)
+export const STANDARD = { gpu: "standard", cpu: "cpu-mini" };
 
-// Wie lang darf eine Antwort höchstens werden? (in "Tokens", 1 Token ≈ 4 Buchstaben)
-export const MAX_ANTWORT = 1200;
+// ---------- Internet ----------
+// Wie viele Webseiten liest Bearing pro Frage höchstens?
+export const MAX_SEITEN = 4;
 
-// Wie viel Text aus Quellen und Dateien bekommt die KI pro Frage? (in Buchstaben)
-// Kleine Modelle haben wenig "Gedächtnis" – zu viel macht sie langsam und ungenau.
+// Wie viel gelesener Text geht pro Frage an die KI? (in Buchstaben)
+// Kleine Modelle haben ein kleines "Gedächtnis" – zu viel macht sie langsam.
 export const MAX_QUELLENTEXT = 6000;
 
-// In welchen Wikipedia-Sprachen wird gesucht?
-export const WIKIPEDIA_SPRACHEN = ["de", "en"];
+// Webseiten können aus Sicherheitsgründen nicht direkt aus dem Browser gelesen
+// werden. Bearing nutzt deshalb einen "Leser", der die Seite abholt:
+//   1. deine EIGENE Brücke (siehe Ordner bruecke/ – empfohlen), falls eingetragen
+//   2. sonst den kostenlosen Leser von Jina (r.jina.ai, ohne Anmeldung)
+// Die Adresse deiner Brücke kannst du auch in der App unter Einstellungen eintragen.
+export const BRUECKE = "";
 
-// Die Grundanweisung: So soll sich Bearing verhalten.
-export const SYSTEM_PROMPT = `Du bist Bearing, ein hilfreicher Recherche-Assistent.
+// ---------- Antworten ----------
+export const MAX_ANTWORT = 1200;   // maximale Länge (1 Token ≈ 4 Buchstaben)
+
+export function systemPrompt() {
+  const heute = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return `Du bist Bearing, ein hilfreicher Assistent. Heute ist ${heute}.
 Regeln:
-- Nutze die nummerierten QUELLEN unten, wenn sie zur Frage passen.
-- Schreibe hinter jede Aussage aus einer Quelle ihre Nummer in eckigen Klammern, z.B. [1] oder [2].
-- Erfinde nichts. Wenn die Quellen die Antwort nicht enthalten, sag das ehrlich.
-- Antworte in der Sprache der Frage, klar gegliedert mit Markdown (Überschriften, Listen, **fett**), kurz und präzise.`;
+- Beantworte genau die Frage des Nutzers – direkt, korrekt und vollständig.
+- Wenn unten QUELLEN stehen: Stütze dich darauf und schreibe hinter jede Aussage daraus die Nummer in eckigen Klammern, z.B. [1] oder [2].
+- Erfinde nichts. Steht die Antwort nicht in den Quellen, sag das ehrlich.
+- Antworte in der Sprache der Frage. Nutze Markdown (kurze Absätze, Listen, **fett**), ohne unnötige Einleitung.`;
+}

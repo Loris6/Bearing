@@ -1,85 +1,83 @@
 <!DOCTYPE html>
-<html lang="de" data-theme="dunkel">
+<html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Bearing</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#09090b">
+  <meta name="theme-color" content="#141414">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Bearing">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="app">
 
     <!-- ================= SEITENLEISTE ================= -->
-    <aside class="seitenleiste" id="seitenleiste">
-      <div class="seitenleiste-kopf">
-        <div class="marke">
-          <img src="icon.svg" alt="" class="marke-icon">
-          <span>Bearing</span>
-        </div>
-        <button class="icon-knopf nur-mobil" id="seitenleiste-zu" title="Schließen">
-          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    <aside class="leiste" id="leiste">
+      <div class="leiste-kopf">
+        <button class="logo" id="logo" title="Neue Unterhaltung"><img src="icon.svg" alt="Bearing"></button>
+        <button class="symbol-knopf" id="leiste-umschalten" title="Seitenleiste ein/aus">
+          <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg>
         </button>
       </div>
 
-      <button class="neu-knopf" id="neuer-chat">
-        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        Neue Unterhaltung
-        <kbd>Strg K</kbd>
+      <button class="neu" id="neu">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/></svg>
+        <span>Neue Unterhaltung</span>
+        <kbd>Strg</kbd><kbd>K</kbd>
       </button>
 
-      <div class="suchfeld">
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="chat-suche" placeholder="Unterhaltungen durchsuchen" autocomplete="off">
+      <nav class="menue">
+        <button class="menue-punkt" id="menue-suche">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><span>Suchen</span>
+        </button>
+        <button class="menue-punkt" id="menue-dateien">
+          <svg viewBox="0 0 24 24"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></svg><span>Datei hochladen</span>
+        </button>
+        <button class="menue-punkt" id="menue-modelle">
+          <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2.5v2.5M15 2.5v2.5M9 19v2.5M15 19v2.5M2.5 9h2.5M2.5 15h2.5M19 9h2.5M19 15h2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg><span>KI-Modelle</span>
+        </button>
+        <button class="menue-punkt" id="menue-einstellungen">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Einstellungen</span>
+        </button>
+      </nav>
+
+      <div class="suchfeld" id="suchfeld">
+        <input id="chat-suche" placeholder="Unterhaltungen durchsuchen …" autocomplete="off">
       </div>
 
+      <div class="abschnitt">Unterhaltungen</div>
       <nav class="chat-liste" id="chat-liste"></nav>
 
-      <div class="seitenleiste-fuss">
-        <button class="fuss-knopf" id="thema-wechsel" title="Hell / Dunkel">
-          <svg viewBox="0 0 24 24" class="nur-dunkel"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-          <svg viewBox="0 0 24 24" class="nur-hell"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-          <span>Design</span>
-        </button>
-        <button class="fuss-knopf" id="alles-loeschen" title="Alle Unterhaltungen löschen">
-          <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>
-          <span>Verlauf leeren</span>
-        </button>
-      </div>
+      <button class="geraet-karte" id="geraet-karte">
+        <span class="geraet-punkt" id="geraet-punkt"></span>
+        <span class="geraet-text"><strong id="geraet-modell">Bearing</strong><small id="geraet-info">Prüft Gerät …</small></span>
+        <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
     </aside>
     <div class="abdunkler" id="abdunkler"></div>
 
     <!-- ================= HAUPTBEREICH ================= -->
     <main class="haupt">
-      <header class="kopfzeile">
-        <button class="icon-knopf nur-mobil" id="seitenleiste-auf" title="Menü">
+      <header class="kopf" id="kopf">
+        <button class="symbol-knopf nur-mobil" id="leiste-auf" title="Menü">
           <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
         </button>
-
-        <div class="modell-wahl" id="modell-wahl">
-          <button class="modell-knopf" id="modell-knopf">
-            <span id="modell-name">Bearing</span>
-            <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>
-          </button>
-          <div class="modell-menue" id="modell-menue"></div>
-        </div>
-
+        <div class="kopf-titel" id="kopf-titel"></div>
         <div class="kopf-aktionen">
-          <button class="icon-knopf" id="exportieren" title="Als Markdown exportieren">
+          <button class="symbol-knopf" id="exportieren" title="Als Markdown exportieren">
             <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
           </button>
-          <button class="icon-knopf" id="neuer-chat-oben" title="Neue Unterhaltung">
-            <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          <button class="symbol-knopf" id="neu-oben" title="Neue Unterhaltung">
+            <svg viewBox="0 0 24 24"><path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
           </button>
         </div>
       </header>
@@ -87,42 +85,113 @@
       <section class="verlauf" id="verlauf">
         <!-- Startbildschirm -->
         <div class="start" id="start">
-          <div class="start-icon"><img src="icon.svg" alt=""></div>
-          <h1>Wohin geht <em>die Suche?</em></h1>
-          <p>Bearing läuft komplett auf deinem Gerät, durchsucht Wikipedia, liest deine PDFs und Bilder und belegt jede Antwort.</p>
-          <div class="geraet-hinweis" id="geraet-hinweis" style="display:none"></div>
-          <div class="vorschlaege" id="vorschlaege"></div>
+          <h1 class="wortmarke">BEARING</h1>
+          <div class="eingabe-platz" id="platz-start"></div>
+          <div class="unterleiste" id="unterleiste">
+            <button class="unter-knopf" data-aktion="datei">
+              <svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H10l2 2h5.5A2.5 2.5 0 0 1 20 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/></svg>
+              PDF oder Bild
+            </button>
+            <span class="unter-info" id="unter-info">
+              <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              <span>Eigene KI · läuft auf deinem Gerät</span>
+            </span>
+            <button class="unter-knopf rechts" data-aktion="modelle">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+              <span id="unter-motor">Gerät</span>
+            </button>
+          </div>
+          <div class="geraet-hinweis" id="geraet-hinweis" hidden></div>
+
+          <div class="reiter" id="reiter"></div>
+          <div class="karten" id="karten"></div>
         </div>
         <div class="nachrichten" id="nachrichten"></div>
       </section>
 
-      <!-- Eingabe -->
-      <div class="eingabe-bereich">
-        <form class="eingabe" id="eingabe-form">
-          <div class="anhaenge" id="anhaenge"></div>
-          <textarea id="eingabe" rows="1" placeholder="Frag Bearing etwas …" autocomplete="off"></textarea>
-          <div class="eingabe-leiste">
-            <button type="button" class="icon-knopf anhang-knopf" id="anhang-knopf" title="Bild oder PDF anhängen">
-              <svg viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
-            </button>
-            <input type="file" id="datei-wahl" accept="image/*,application/pdf,.pdf" multiple hidden>
-            <button type="button" class="eingabe-hinweis" id="websuche" title="Websuche an/aus">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-              <span id="websuche-text">Wikipedia-Suche an</span>
-            </button>
-            <button type="submit" class="senden" id="senden" title="Senden (Enter)">
-              <svg viewBox="0 0 24 24" class="pfeil"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-              <svg viewBox="0 0 24 24" class="stopp"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
-            </button>
-          </div>
-        </form>
-        <p class="fussnote">Läuft lokal auf deinem Gerät · Bearing kann sich irren, prüfe wichtige Infos in den Quellen.</p>
-      </div>
+      <div class="eingabe-unten" id="platz-unten"></div>
     </main>
+
+    <!-- ================= QUELLEN-PANEL (rechts) ================= -->
+    <aside class="panel" id="panel" aria-hidden="true">
+      <div class="panel-kopf">
+        <img id="panel-icon" alt="">
+        <div class="panel-titel"><strong id="panel-titel"></strong><small id="panel-domain"></small></div>
+        <a class="symbol-knopf" id="panel-oeffnen" target="_blank" rel="noopener" title="Original öffnen">
+          <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+        </a>
+        <button class="symbol-knopf" id="panel-zu" title="Schließen">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="panel-hinweis">Diese Stellen hat Bearing gelesen und für die Antwort verwendet:</div>
+      <div class="panel-inhalt" id="panel-inhalt"></div>
+    </aside>
   </div>
 
+  <!-- Eingabefeld (wird je nach Ansicht in die Mitte oder nach unten verschoben) -->
+  <form class="eingabe" id="eingabe-form">
+    <div class="anhaenge" id="anhaenge" hidden></div>
+    <textarea id="eingabe" rows="1" placeholder="Frag Bearing etwas – es sucht und liest im Internet für dich …" autocomplete="off"></textarea>
+    <div class="eingabe-leiste">
+      <button type="button" class="rund-knopf" id="anhang-knopf" title="Bild oder PDF anhängen">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <input type="file" id="datei-wahl" accept="image/*,application/pdf,.pdf" multiple hidden>
+      <button type="button" class="chip aktiv" id="websuche" title="Internet an/aus">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/></svg>
+        <span>Internet</span>
+      </button>
+      <div class="modell-wahl" id="modell-wahl">
+        <button type="button" class="modell-knopf" id="modell-knopf">
+          <span id="modell-name">Bearing</span>
+          <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>
+        </button>
+        <div class="popover" id="modell-menue"></div>
+      </div>
+      <button type="submit" class="senden" id="senden" title="Senden">
+        <svg viewBox="0 0 24 24" class="pfeil"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg>
+        <svg viewBox="0 0 24 24" class="stopp"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+      </button>
+    </div>
+  </form>
+
+  <!-- ================= EINSTELLUNGEN ================= -->
+  <dialog class="dialog" id="dialog">
+    <div class="dialog-kopf">
+      <h2>Einstellungen</h2>
+      <button class="symbol-knopf" id="dialog-zu" title="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="dialog-reiter" id="dialog-reiter">
+      <button data-seite="modelle" class="aktiv">KI-Modell</button>
+      <button data-seite="internet">Internet</button>
+      <button data-seite="daten">Daten</button>
+    </div>
+    <div class="dialog-inhalt">
+      <section data-seite="modelle">
+        <p class="dialog-text" id="motor-text"></p>
+        <div class="modell-liste" id="modell-liste"></div>
+      </section>
+      <section data-seite="internet" hidden>
+        <p class="dialog-text">Bearing sucht im Internet und liest Webseiten. Da Browser fremde Seiten nicht direkt auslesen dürfen, holt ein <b>Leser</b> die Seite ab. Das ist keine KI.</p>
+        <div class="feld">
+          <label>Eigene Brücke <small>(optional, empfohlen)</small></label>
+          <div class="feld-zeile">
+            <input id="bruecke" placeholder="https://bearing-bruecke.deinname.workers.dev" autocomplete="off" spellcheck="false">
+            <button class="knopf" id="bruecke-test">Testen</button>
+          </div>
+          <small class="feld-hilfe" id="bruecke-status">Leer = kostenloser Jina-Leser (r.jina.ai). Anleitung für die eigene Brücke: README → „Eigene Brücke“.</small>
+        </div>
+      </section>
+      <section data-seite="daten" hidden>
+        <p class="dialog-text">Unterhaltungen und KI-Modelle sind nur auf diesem Gerät gespeichert.</p>
+        <button class="knopf gefahr" id="alles-loeschen">Alle Unterhaltungen löschen</button>
+      </section>
+    </div>
+  </dialog>
+
+  <div class="ablage" id="ablage">Datei hier ablegen</div>
   <div class="toast" id="toast"></div>
-  <div class="ablage-hinweis">Datei hier ablegen</div>
   <script type="module" src="app.js"></script>
 </body>
 </html>
