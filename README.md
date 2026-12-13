@@ -29,8 +29,8 @@ Du brauchst **Python 3.10 oder neuer** ([python.org](https://www.python.org/down
 **1. Herunterladen**
 
 ```bash
-git clone https://github.com/loris6/bearing.git
-cd bearing
+git clone https://github.com/Loris6/Bearing.git
+cd Bearing
 ```
 
 **2. API-Schlüssel einrichten** (damit Bearing echt suchen kann)
